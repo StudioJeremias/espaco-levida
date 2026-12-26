@@ -51,38 +51,6 @@ if(PARADO){quadro(FIM);topo.classList.add("pronta");txt.classList.add("v")}else{
   topo.addEventListener("click",()=>{if(anda.ok){ini=0;anda.ok=false}});
   new IntersectionObserver(([e])=>{vendoTopo=e.isIntersecting;if(vendoTopo&&!rodando){if(!anda.ok)ini=0;requestAnimationFrame(anda)}}).observe(topo)}
 
-/* Estenda a mão: mola entre a mão e o arco */
-const arco=$(".arco"),mao=$("[data-mao]"),mola=$("[data-mola]"),C=[656,286],R=337.5,ANG=[160,125,90,55,20],NS="http://www.w3.org/2000/svg";
-const noArco=(g,r)=>[C[0]+r*Math.cos(g*Math.PI/180),C[1]-r*Math.sin(g*Math.PI/180)];
-const abas=$$("[data-ap]"),fichas=$$("[data-f]"),quero=$("[data-quero]");
-const nos=ANG.map((g,i)=>{const G=document.createElementNS(NS,"g"),[x,y]=noArco(g,R),[a,b]=noArco(g,R+44);G.setAttribute("class","no");G.innerHTML=`<circle class="pt" cx="${f(x)}" cy="${f(y)}" r="11"/><text x="${f(a)}" y="${f(b+(i==2?0:8))}" text-anchor="${i<2?"end":i>2?"start":"middle"}">${abas[i].textContent}</text>`;return G});
-nos.forEach(n=>arco.insertBefore(n,mao));
-const alvoDe=i=>noArco(ANG[i],[196,226,212,206,214][i]);
-let sel=2,h=[...REPOUSO],vh=[0,0],ang=55,va=0,alvo=alvoDe(2),alvoA=90,pega=null,vendo=false,vivo=false,ult=0,espera=true;
-function escolhe(i){sel=i;abas.forEach((b,k)=>b.setAttribute("aria-pressed",k==i));fichas.forEach((e,k)=>e.classList.toggle("on",k==i));nos.forEach((n,k)=>n.classList.toggle("on",k==i));
-  const fr=fichas[i].dataset.frase;quero.textContent=`Quero uma aula ${fr}`;zap(quero,`Olá! Vi o site do Espaço Levida e quero marcar uma aula de pilates. Fiquei com vontade de começar ${fr}.`)}
-function vai(i){escolhe(i);alvo=alvoDe(i);alvoA=ANG[i];if(PARADO){h=[...alvo];ang=alvoA;desenha()}}
-function desenha(t=0){const b=PARADO||pega?0:Math.sin(t*2*Math.PI/7),H=[h[0]+5*b,h[1]-9*b];pinta(arco,pose(H));mao.setAttribute("transform",`translate(${f(H[0])} ${f(H[1])})`);
-  const P=noArco(ang,R),dx=H[0]-P[0],dy=H[1]-P[1],n=Math.hypot(dx,dy)||1,ux=dx/n,uy=dy/n,m=lim(n*.12,4,18),am=lim(1700/n,6,15),voltas=9;
-  let d=`M${f(P[0])} ${f(P[1])}`;for(let i=0;i<=voltas*14;i++){const k=i/(voltas*14),q=k*voltas*2*Math.PI,l=m+k*(n-2*m)-Math.cos(q)*am*.4+am*.4,s=Math.sin(q)*am;d+=`L${f(P[0]+ux*l-uy*s)} ${f(P[1]+uy*l+ux*s)}`}
-  mola.setAttribute("d",d+`L${f(H[0])} ${f(H[1])}`)}
-function passo(ms){if(!vendo){vivo=false;return}vivo=true;let dt=Math.min(.05,(ms-(ult||ms))/1000);ult=ms;
-  const k=pega?170:15,am=pega?24:2.3;for(let n=0;n<4;n++){const s=dt/4;for(const i of[0,1]){vh[i]+=((alvo[i]-h[i])*k-vh[i]*am)*s;h[i]+=vh[i]*s}va+=((alvoA-ang)*22-va*8)*s;ang+=va*s}
-  desenha(ms/1000);requestAnimationFrame(passo)}
-const ponto=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(arco.getScreenCTM().inverse());return[p.x,p.y]};
-const grau=p=>{let g=Math.atan2(C[1]-p[1],p[0]-C[0])*180/Math.PI;if(g<-90)g+=360;return lim(g,ANG[4],ANG[0])};
-const perto=g=>ANG.reduce((m,a,i)=>Math.abs(a-g)<Math.abs(ANG[m]-g)?i:m,0);
-function puxa(e){const p=ponto(e),x=p[0]-pega.dx,y=p[1]-pega.dy;let q=[x-C[0],y-C[1]],r=Math.hypot(...q),mx=286;if(r>mx)q=q.map(v=>v*mx/r);const P=[C[0]+q[0],Math.min(C[1]+q[1],470)];
-  alvo=P;const g=grau([x,y]);if(r>40)alvoA=g;const i=perto(alvoA);if(i!=sel)escolhe(i);if(PARADO){h=[...P];ang=alvoA;desenha()}}
-mao.addEventListener("pointerdown",e=>{if(e.button)return;e.preventDefault();const p=ponto(e);pega={id:e.pointerId,dx:p[0]-h[0],dy:p[1]-h[1]};mao.setPointerCapture(e.pointerId);mao.classList.add("pega")});
-mao.addEventListener("pointermove",e=>{if(pega&&e.pointerId==pega.id)puxa(e)});
-const solta=e=>{if(!pega||e.pointerId!=pega.id)return;pega=null;mao.classList.remove("pega");vai(sel)};
-["pointerup","pointercancel","lostpointercapture"].forEach(n=>mao.addEventListener(n,solta));
-mao.addEventListener("touchstart",e=>e.preventDefault(),{passive:false});
-arco.addEventListener("click",e=>{if(!e.target.closest(".mao"))vai(perto(grau(ponto(e))))});
-abas.forEach((b,i)=>b.addEventListener("click",()=>vai(i)));
-escolhe(2);if(PARADO)vai(2);else{desenha();new IntersectionObserver(([e])=>{vendo=e.isIntersecting;if(vendo&&!vivo){ult=0;requestAnimationFrame(passo)}},{threshold:.15}).observe(arco)}
-
 /* Horário no fuso de Araraquara. ?quando=2026-12-28T10:00 simula */
 const HR={1:[7,21],2:[7,21],3:[6.5,21],4:[7,21],5:[6.5,21],6:[7,12]},NOME=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
 const teste=new URLSearchParams(location.search).get("quando");
@@ -107,5 +75,5 @@ if(!PARADO){const o=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersec
 const v=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("v");v.unobserve(e.target)}}),{threshold:.18});$$("[data-v]").forEach(e=>PARADO?e.classList.add("v"):v.observe(e));
 const barra=$(".barra"),rola=()=>{const on=scrollY>innerHeight*.72;barra.classList.toggle("on",on);$$(".barra__l,.barra__b").forEach(a=>on?a.removeAttribute("tabindex"):a.tabIndex=-1)};
 addEventListener("scroll",rola,{passive:true});rola();
-window.levida={quadro,estado:()=>({sel,h:h.map(Math.round),ang:Math.round(ang)})};
+window.levida={quadro};
 })();
